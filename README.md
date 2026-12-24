@@ -1,85 +1,57 @@
-# Nairbo — bot de testes para Discord
+# Nairbo Bot Runtime (Sylva)
 
-Bot simples em **Node.js 20+** e **discord.js v14**, com comandos slash e respostas em português.
+Runtime HTTP nativo para bots criados no NIB Studio da Nairbo. Não é um bot Discord.
 
 ## Requisitos
 
-- Node.js 20 ou superior (recomendado: Node.js 22 LTS)
-- npm
-- Uma aplicação e um bot criados no [Discord Developer Portal](https://discord.com/developers/applications)
+- Node.js 20.12 ou superior.
+- Um bot criado no NIB Studio.
+- URL HTTPS pública para este serviço (por exemplo, Render).
 
-## Instalação
+## Configuração no Render
+
+Crie um Web Service apontando para este repositório e configure:
+
+| Variável | Valor |
+| --- | --- |
+| `NIB_BOT_ID` | ID do bot exibido/fornecido pelo NIB Studio |
+| `NIB_BOT_TOKEN` | Token `nib_...` emitido pelo NIB Studio |
+| `NIB_SIGNING_SECRET` | Segredo HMAC exibido uma única vez na criação do bot |
+| `NAIRBO_API_URL` | `https://nairboo.onrender.com` |
+| `BOT_NAME` | Nome público opcional, padrão `Nairbo` |
+
+**Não crie um `BOT_TOKEN` separado.** O token NIB é usado pelo runtime para enviar heartbeat autenticado à Nairbo. O segredo de assinatura valida os eventos recebidos.
+
+No NIB Studio, configure o campo **Backend HTTPS** com a URL pública deste serviço. O NIB envia comandos para `POST /nib/events/command` e mantém o status online por heartbeat a cada 45 segundos.
+
+## Rodar localmente
 
 ```bash
 npm install
-```
-
-Crie um arquivo chamado `.env` na raiz, copiando o modelo:
-
-```bash
 cp .env.example .env
-```
-
-No Windows, crie o arquivo manualmente ou use:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Preencha `DISCORD_TOKEN`, `CLIENT_ID` e `GUILD_ID`. O `GUILD_ID` é opcional, mas recomendado durante os testes: os comandos aparecem quase imediatamente no servidor indicado. Sem ele, os comandos são registrados globalmente e podem demorar para propagar.
-
-## Configurar o bot no Discord
-
-1. Abra https://discord.com/developers/applications e crie uma aplicação chamada **Nairbo**.
-2. Entre em **Bot** e clique em **Reset Token** (ou copie o token existente). Guarde-o em segredo.
-3. Em **OAuth2 → General**, copie o **Application ID** para `CLIENT_ID`.
-4. Ative o bot e gere um convite em **OAuth2 → URL Generator**.
-5. Marque os escopos `bot` e `applications.commands`.
-6. Em permissões do bot, selecione no mínimo **View Channels**, **Send Messages**, **Embed Links**, **Read Message History** e **Add Reactions**.
-7. Convide o bot para seu servidor de teste. Copie o ID do servidor com o Modo Desenvolvedor do Discord ativado e use em `GUILD_ID`.
-
-## Registrar comandos e iniciar
-
-Execute na raiz do projeto:
-
-```bash
-npm run deploy
+# Preencha as credenciais reais emitidas pelo NIB Studio no .env
 npm start
 ```
 
-Deixe o processo rodando para o bot ficar online. Para desenvolvimento com reinício automático:
+No Windows, crie o arquivo `.env` manualmente ou use as variáveis de ambiente do terminal/serviço. O Node.js não carrega `.env` automaticamente; para desenvolvimento local use `node --env-file=.env src/index.js` (Node 20.6+).
 
-```bash
-npm run dev
-```
+## Rotas
 
-## Comandos
+- `GET /` — identificação do runtime.
+- `GET /health` — saúde do processo e estado do heartbeat.
+- `POST /nib/events/command` — endpoint de eventos NIB, protegido por HMAC-SHA256 sobre o corpo bruto.
 
-| Comando | O que faz |
-|---|---|
-| `/test` | Confirma que o bot está funcionando, com status e latência |
-| `/help` | Lista os comandos |
-| `/ping` | Latência do gateway e da API |
-| `/uptime` | Tempo online |
-| `/serverinfo` | Informações do servidor |
-| `/userinfo` | Informações de um usuário |
-| `/avatar` | Exibe o avatar |
-| `/coinflip` | Cara ou coroa |
-| `/dice` | Dado de seis lados |
-| `/8ball` | Resposta aleatória para uma pergunta |
-| `/poll` | Enquete com 2 a 10 opções separadas por `|` |
-| `/say` | Envia texto pelo bot; exige Gerenciar mensagens |
+## Comandos de demonstração
 
-## Verificação
+- `/help`, `/test`, `/ping`, `/about`
+- `/echo`, `/time`, `/calc`, `/random`
+- `/uptime`, `/status`
 
-```bash
-npm run check
-```
-
-O comando verifica a sintaxe dos arquivos JavaScript. Não substitui um teste real conectado ao Discord.
+Comandos cadastrados no NIB Studio que ainda não tenham lógica específica no runtime recebem uma confirmação de recebimento. Implemente sua lógica em `src/commands.js`.
 
 ## Segurança
 
-- Nunca publique o arquivo `.env` nem compartilhe o token.
-- Se o token vazar, gere outro no Developer Portal e atualize o `.env`.
-- O bot usa apenas a intenção de servidor necessária para comandos slash; não precisa ativar Message Content Intent.
+- O runtime falha ao iniciar se as credenciais NIB estiverem ausentes ou inválidas.
+- Eventos são verificados por HMAC-SHA256 com comparação em tempo constante.
+- O ID do evento é conferido com o corpo e o ID do bot é validado.
+- O token NIB nunca é aceito como assinatura de webhook e não é exposto em endpoints públicos.

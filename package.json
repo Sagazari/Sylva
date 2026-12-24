@@ -1,20 +1,15 @@
 {
-  "name": "nairbo-discord-bot",
+  "name": "nairbo-bot",
   "version": "1.0.0",
-  "description": "Bot de testes Nairbo para Discord",
-  "main": "index.js",
-  "type": "commonjs",
-  "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js",
-    "deploy": "node deploy-commands.js",
-    "check": "node --check index.js && node --check deploy-commands.js && node --check src/commands.js"
-  },
+  "private": true,
+  "type": "module",
+  "description": "Bot de teste e runtime HTTP para a plataforma Nairbo.",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.12.0"
   },
-  "dependencies": {
-    "discord.js": "^14.19.3",
-    "dotenv": "^16.4.7"
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
   }
 }
