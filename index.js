@@ -67,9 +67,10 @@ client.on(Events.InteractionCreate, async interaction => {
       const guild = interaction.guild;
       if (!guild) return interaction.reply({ content: 'Esse comando só funciona em um servidor.', flags: MessageFlags.Ephemeral });
       await guild.fetch();
-      const embed = new EmbedBuilder().setColor(0xF47721).setTitle(guild.name)
-        .setThumbnail(guild.iconURL({ size: 256 }))
-        .addFields(
+      const embed = new EmbedBuilder().setColor(0xF47721).setTitle(guild.name);
+      const serverIcon = guild.iconURL({ size: 256 });
+      if (serverIcon) embed.setThumbnail(serverIcon);
+      embed.addFields(
           { name: 'Membros', value: String(guild.memberCount), inline: true },
           { name: 'Canais', value: String(guild.channels.cache.size), inline: true },
           { name: 'Criado em', value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>`, inline: true },
