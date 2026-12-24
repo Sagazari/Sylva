@@ -85,7 +85,7 @@ const server = createServer(async (req, res) => {
   try {
     const rawBody = await readRawBody(req);
     const signature = req.headers["x-nib-signature"];
-    if (!verifyNibSignature(rawBody, signature)) {
+    if (!verifyNibSignature(rawBody, signature, NIB_SIGNING_SECRET)) {
       return send(res, 401, { ok: false, error: "INVALID_SIGNATURE", message: "Assinatura NIB inválida." });
     }
     let event;
