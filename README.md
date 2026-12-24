@@ -1,12 +1,11 @@
-# Nairbo — bot de testes para Discord
+# Nairbo Bot
 
-Bot simples em **Node.js 20+** e **discord.js v14**, com comandos slash e respostas em português.
+Bot de demonstração da Nairbo, executado como um serviço Node.js independente. **Este projeto não usa Discord nem discord.js.** Ele expõe um runtime HTTP para receber comandos enviados pela Nairbo ou por um cliente de teste.
 
 ## Requisitos
 
-- Node.js 20 ou superior (recomendado: Node.js 22 LTS)
+- Node.js 20.12 ou superior
 - npm
-- Uma aplicação e um bot criados no [Discord Developer Portal](https://discord.com/developers/applications)
 
 ## Instalação
 
@@ -14,72 +13,87 @@ Bot simples em **Node.js 20+** e **discord.js v14**, com comandos slash e respos
 npm install
 ```
 
-Crie um arquivo chamado `.env` na raiz, copiando o modelo:
+Copie `.env.example` para `.env` e ajuste as variáveis se necessário. O token é opcional no ambiente local:
 
 ```bash
 cp .env.example .env
 ```
 
-No Windows, crie o arquivo manualmente ou use:
+No Windows, crie uma cópia de `.env.example` chamada `.env`.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Preencha `DISCORD_TOKEN`, `CLIENT_ID` e `GUILD_ID`. O `GUILD_ID` é opcional, mas recomendado durante os testes: os comandos aparecem quase imediatamente no servidor indicado. Sem ele, os comandos são registrados globalmente e podem demorar para propagar.
-
-## Configurar o bot no Discord
-
-1. Abra https://discord.com/developers/applications e crie uma aplicação chamada **Nairbo**.
-2. Entre em **Bot** e clique em **Reset Token** (ou copie o token existente). Guarde-o em segredo.
-3. Em **OAuth2 → General**, copie o **Application ID** para `CLIENT_ID`.
-4. Ative o bot e gere um convite em **OAuth2 → URL Generator**.
-5. Marque os escopos `bot` e `applications.commands`.
-6. Em permissões do bot, selecione no mínimo **View Channels**, **Send Messages**, **Embed Links**, **Read Message History** e **Add Reactions**.
-7. Convide o bot para seu servidor de teste. Copie o ID do servidor com o Modo Desenvolvedor do Discord ativado e use em `GUILD_ID`.
-
-## Registrar comandos e iniciar
-
-Execute na raiz do projeto:
+## Executar
 
 ```bash
-npm run deploy
 npm start
 ```
 
-Deixe o processo rodando para o bot ficar online. Para desenvolvimento com reinício automático:
+Modo de desenvolvimento com reinício automático:
 
 ```bash
 npm run dev
 ```
 
-## Comandos
+Por padrão, o runtime inicia em `http://localhost:3000`.
+
+## Comandos disponíveis
 
 | Comando | O que faz |
 |---|---|
-| `/test` | Confirma que o bot está funcionando, com status e latência |
 | `/help` | Lista os comandos |
-| `/ping` | Latência do gateway e da API |
-| `/uptime` | Tempo online |
-| `/serverinfo` | Informações do servidor |
-| `/userinfo` | Informações de um usuário |
-| `/avatar` | Exibe o avatar |
-| `/coinflip` | Cara ou coroa |
-| `/dice` | Dado de seis lados |
-| `/8ball` | Resposta aleatória para uma pergunta |
-| `/poll` | Enquete com 2 a 10 opções separadas por `|` |
-| `/say` | Envia texto pelo bot; exige Gerenciar mensagens |
+| `/test` | Confirma que o bot responde |
+| `/ping` | Verifica a resposta do runtime |
+| `/about` | Mostra informações do bot |
+| `/echo texto` | Repete o texto |
+| `/time` | Data e hora |
+| `/calc (2+3)*4` | Calculadora segura |
+| `/random 1 100` | Sorteia um número |
+| `/uptime` | Tempo em execução |
+| `/status` | Estado do serviço |
 
-## Verificação
+## API HTTP
+
+- `GET /` — informações e rotas
+- `GET /health` — health check
+- `GET /commands` — catálogo de comandos
+- `POST /interactions` — recebe uma interação da Nairbo
+- `POST /commands/:name` — executa um comando diretamente
+
+Exemplo de interação:
 
 ```bash
-npm run check
+curl -X POST http://localhost:3000/interactions \
+  -H "Content-Type: application/json" \
+  -d '{"name":"test","user":{"name":"Visitante"},"args":[]}'
 ```
 
-O comando verifica a sintaxe dos arquivos JavaScript. Não substitui um teste real conectado ao Discord.
+Exemplo de resposta:
 
-## Segurança
+```json
+{
+  "ok": true,
+  "command": "test",
+  "text": "Teste concluído! O bot Nairbo está funcionando corretamente.",
+  "data": { "ok": true, "bot": "Nairbo" }
+}
+```
 
-- Nunca publique o arquivo `.env` nem compartilhe o token.
-- Se o token vazar, gere outro no Developer Portal e atualize o `.env`.
-- O bot usa apenas a intenção de servidor necessária para comandos slash; não precisa ativar Message Content Intent.
+Se `BOT_TOKEN` estiver definido, envie também `Authorization: Bearer SEU_TOKEN` nas rotas privadas. Nunca publique o token no frontend.
+
+## Testes
+
+```bash
+npm test
+```
+
+Os testes verificam comandos, resposta do bot, calculadora e tratamento de comandos inexistentes.
+
+## Integração com a Nairbo
+
+Configure o runtime como endpoint do bot na Nairbo:
+
+- **Nome:** Nairbo
+- **URL base:** URL pública deste serviço
+- **Endpoint de interação:** `/interactions`
+- **Autenticação:** Bearer token, se `BOT_TOKEN` estiver configurado
+
+O serviço aceita `name` ou `command`, `args`, `user` e `room` no corpo JSON. A Nairbo pode consultar `/commands` para exibir o catálogo de comandos. Para produção, configure HTTPS e um token forte nas variáveis do ambiente.
