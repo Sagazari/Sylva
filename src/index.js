@@ -12,6 +12,8 @@ const NAIRBO_API_URL = String(process.env.NAIRBO_API_URL || "").trim().replace(/
 const registry = createCommandRegistry({ botName: BOT_NAME });
 const startedAt = Date.now();
 let heartbeat = { ok: false, lastSuccessAt: null, lastError: "Aguardando primeiro heartbeat." };
+const processedEvents = new Map();
+const EVENT_MAX_AGE_MS = 5 * 60 * 1000;
 
 function validateConfig() {
   if (!/^[a-f0-9]{16}$/.test(NIB_BOT_ID)) throw new Error("NIB_BOT_ID ausente ou inválido.");
@@ -94,6 +96,16 @@ const server = createServer(async (req, res) => {
     if (!eventId || eventId !== String(event.id || "")) {
       return send(res, 400, { ok: false, error: "INVALID_EVENT_ID" });
     }
+    const createdAt = Number(event.createdAt);
+    if (!Number.isFinite(createdAt) || Math.abs(Date.now() - createdAt) > EVENT_MAX_AGE_MS) {
+      return send(res, 400, { ok: false, error: "EXPIRED_EVENT" });
+    }
+    const now = Date.now();
+    for (const [id, expiresAt] of processedEvents) if (expiresAt <= now) processedEvents.delete(id);
+    if (processedEvents.has(eventId)) {
+      return send(res, 409, { ok: false, error: "DUPLICATE_EVENT" });
+    }
+    processedEvents.set(eventId, now + EVENT_MAX_AGE_MS);
     if (event.type !== "command.execute" || event.botId !== NIB_BOT_ID) {
       return send(res, 400, { ok: false, error: "UNSUPPORTED_EVENT" });
     }
