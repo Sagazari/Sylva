@@ -1,99 +1,57 @@
-# Nairbo Bot
+# Nairbo Bot Runtime (Sylva)
 
-Bot de demonstração da Nairbo, executado como um serviço Node.js independente. **Este projeto não usa Discord nem discord.js.** Ele expõe um runtime HTTP para receber comandos enviados pela Nairbo ou por um cliente de teste.
+Runtime HTTP nativo para bots criados no NIB Studio da Nairbo. Não é um bot Discord.
 
 ## Requisitos
 
-- Node.js 20.12 ou superior
-- npm
+- Node.js 20.12 ou superior.
+- Um bot criado no NIB Studio.
+- URL HTTPS pública para este serviço (por exemplo, Render).
 
-## Instalação
+## Configuração no Render
+
+Crie um Web Service apontando para este repositório e configure:
+
+| Variável | Valor |
+| --- | --- |
+| `NIB_BOT_ID` | ID do bot exibido/fornecido pelo NIB Studio |
+| `NIB_BOT_TOKEN` | Token `nib_...` emitido pelo NIB Studio |
+| `NIB_SIGNING_SECRET` | Segredo HMAC exibido uma única vez na criação do bot |
+| `NAIRBO_API_URL` | `https://nairboo.onrender.com` |
+| `BOT_NAME` | Nome público opcional, padrão `Nairbo` |
+
+**Não crie um `BOT_TOKEN` separado.** O token NIB é usado pelo runtime para enviar heartbeat autenticado à Nairbo. O segredo de assinatura valida os eventos recebidos.
+
+No NIB Studio, configure o campo **Backend HTTPS** com a URL pública deste serviço. O NIB envia comandos para `POST /nib/events/command` e mantém o status online por heartbeat a cada 45 segundos.
+
+## Rodar localmente
 
 ```bash
 npm install
-```
-
-Copie `.env.example` para `.env` e ajuste as variáveis se necessário. O token é opcional no ambiente local:
-
-```bash
 cp .env.example .env
-```
-
-No Windows, crie uma cópia de `.env.example` chamada `.env`.
-
-## Executar
-
-```bash
+# Preencha as credenciais reais emitidas pelo NIB Studio no .env
 npm start
 ```
 
-Modo de desenvolvimento com reinício automático:
+No Windows, crie o arquivo `.env` manualmente ou use as variáveis de ambiente do terminal/serviço. O Node.js não carrega `.env` automaticamente; para desenvolvimento local use `node --env-file=.env src/index.js` (Node 20.6+).
 
-```bash
-npm run dev
-```
+## Rotas
 
-Por padrão, o runtime inicia em `http://localhost:3000`.
+- `GET /` — identificação do runtime.
+- `GET /health` — saúde do processo e estado do heartbeat.
+- `POST /nib/events/command` — endpoint de eventos NIB, protegido por HMAC-SHA256 sobre o corpo bruto.
 
-## Comandos disponíveis
+## Comandos de demonstração
 
-| Comando | O que faz |
-|---|---|
-| `/help` | Lista os comandos |
-| `/test` | Confirma que o bot responde |
-| `/ping` | Verifica a resposta do runtime |
-| `/about` | Mostra informações do bot |
-| `/echo texto` | Repete o texto |
-| `/time` | Data e hora |
-| `/calc (2+3)*4` | Calculadora segura |
-| `/random 1 100` | Sorteia um número |
-| `/uptime` | Tempo em execução |
-| `/status` | Estado do serviço |
+- `/help`, `/test`, `/ping`, `/about`
+- `/echo`, `/time`, `/calc`, `/random`
+- `/uptime`, `/status`
 
-## API HTTP
+Comandos cadastrados no NIB Studio que ainda não tenham lógica específica no runtime recebem uma confirmação de recebimento. Implemente sua lógica em `src/commands.js`.
 
-- `GET /` — informações e rotas
-- `GET /health` — health check
-- `GET /commands` — catálogo de comandos
-- `POST /interactions` — recebe uma interação da Nairbo
-- `POST /commands/:name` — executa um comando diretamente
+## Segurança
 
-Exemplo de interação:
-
-```bash
-curl -X POST http://localhost:3000/interactions \
-  -H "Content-Type: application/json" \
-  -d '{"name":"test","user":{"name":"Visitante"},"args":[]}'
-```
-
-Exemplo de resposta:
-
-```json
-{
-  "ok": true,
-  "command": "test",
-  "text": "Teste concluído! O bot Nairbo está funcionando corretamente.",
-  "data": { "ok": true, "bot": "Nairbo" }
-}
-```
-
-Se `BOT_TOKEN` estiver definido, envie também `Authorization: Bearer SEU_TOKEN` nas rotas privadas. Nunca publique o token no frontend.
-
-## Testes
-
-```bash
-npm test
-```
-
-Os testes verificam comandos, resposta do bot, calculadora e tratamento de comandos inexistentes.
-
-## Integração com a Nairbo
-
-Configure o runtime como endpoint do bot na Nairbo:
-
-- **Nome:** Nairbo
-- **URL base:** URL pública deste serviço
-- **Endpoint de interação:** `/interactions`
-- **Autenticação:** Bearer token, se `BOT_TOKEN` estiver configurado
-
-O serviço aceita `name` ou `command`, `args`, `user` e `room` no corpo JSON. A Nairbo pode consultar `/commands` para exibir o catálogo de comandos. Para produção, configure HTTPS e um token forte nas variáveis do ambiente.
+- O runtime falha ao iniciar se as credenciais NIB estiverem ausentes ou inválidas.
+- Eventos são verificados por HMAC-SHA256 com comparação em tempo constante.
+- O ID do evento é conferido com o corpo e o ID do bot é validado.
+- O token NIB nunca é aceito como assinatura de webhook e não é exposto em endpoints públicos.
