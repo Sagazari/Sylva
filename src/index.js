@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { createCommandRegistry } from "./commands.js";
+import { verifyNibSignature } from "./security.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -36,13 +36,6 @@ async function readRawBody(req, maxBytes = 64 * 1024) {
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
-}
-
-export function verifyNibSignature(rawBody, signature, secret = NIB_SIGNING_SECRET) {
-  if (typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) return false;
-  const expected = createHmac("sha256", secret).update(rawBody).digest();
-  const received = Buffer.from(signature, "hex");
-  return received.length === expected.length && timingSafeEqual(received, expected);
 }
 
 function normalizeArgs(value) {
